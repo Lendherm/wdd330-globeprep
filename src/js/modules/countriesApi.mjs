@@ -1,6 +1,6 @@
 const API_URL =
-  'https://restcountries.com/v3.1/all?fields=name,capital,region,subregion,population,currencies,languages,flags,cca3,coatOfArms,timezones,borders,car,maps';
-const CACHE_KEY = 'globePrep_countries_v1';
+  'https://restcountries.com/v3.1/all?fields=name,capital,region,subregion,population,currencies,languages,flags,cca3,coatOfArms,timezones,borders,car,maps,tld';
+const CACHE_KEY = 'globePrep_countries_v2';
 
 function readCache() {
   try {
@@ -48,6 +48,7 @@ export async function getCountries() {
       timezones: country.timezones || [],
       borders: country.borders || [],
       drivingSide: country.car?.side || '',
+      tld: country.tld || [],
       maps: country.maps || {},
     }))
     .sort((a, b) => a.name.localeCompare(b.name));

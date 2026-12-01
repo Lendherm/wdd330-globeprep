@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Saved GlobePrep destinations, budget notes, and trip bookmarks."
+    />
     <title>GlobePrep | My Trips</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,6 +15,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/style.css" />
+    <script type="module" src="./js/saved.js"></script>
   </head>
   <body>
     <header class="site-header">
@@ -25,15 +30,17 @@
       <section class="hero">
         <h1>My Trips</h1>
         <p>
-          Saved destinations and checklists arrive in Week 6. For now, explore
-          countries on the home page.
+          Bookmarked destinations persist in localStorage on this device, including
+          any currency estimate you converted while the trip was saved.
         </p>
-        <p><a class="button" href="./index.html">Back to Explore</a></p>
       </section>
+
+      <p id="saved-status" class="status" role="status">Loading saved trips…</p>
+      <section id="saved-list" class="cards" aria-live="polite"></section>
     </main>
 
     <footer class="site-footer">
-      <p>WDD 330 Final Project · Coming soon: localStorage trips</p>
+      <p>WDD 330 Final Project · Personal planning notes only</p>
     </footer>
   </body>
 </html>
