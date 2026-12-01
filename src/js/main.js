@@ -18,6 +18,7 @@ import {
   renderConversionSuccess,
   setConversionMessage,
   setStatus,
+  showToast,
 } from './modules/ui.mjs';
 import defaultChecklist from '../data/defaultChecklist.json';
 
@@ -76,7 +77,11 @@ function handleToggleSave(code) {
 
   refresh();
   if (activeCountry?.code === code) refreshOpenModal();
-  setStatus(result.saved ? `Saved ${country.name} to My Trips.` : `Removed ${country.name} from My Trips.`);
+  const message = result.saved
+    ? `Saved ${country.name} to My Trips.`
+    : `Removed ${country.name} from My Trips.`;
+  setStatus(message);
+  showToast(message);
 }
 
 async function handleConvert(code) {
@@ -112,7 +117,9 @@ async function handleConvert(code) {
     }
   } catch (error) {
     console.error(error);
-    setConversionMessage(error.message || 'Conversion failed.', { isError: true });
+    const message = error.message || 'Conversion failed.';
+    setConversionMessage(message, { isError: true });
+    showToast(message, { isError: true });
   }
 }
 
@@ -237,7 +244,9 @@ async function init() {
     if (deepLink) openCountry(deepLink);
   } catch (error) {
     console.error(error);
-    setStatus('Could not load countries. Check your connection and try again.');
+    const message = 'Could not load countries. Check your connection and try again.';
+    setStatus(message);
+    showToast(message, { isError: true });
   }
 }
 

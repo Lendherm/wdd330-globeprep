@@ -113,7 +113,12 @@ export function openDetailModal(country, checklist, conversionState = {}) {
     : '';
 
   const borders = country.borders?.length
-    ? country.borders.map((code) => `<span class="badge">${code}</span>`).join(' ')
+    ? country.borders
+        .map(
+          (code) =>
+            `<button type="button" class="badge badge-button" data-action="open-detail" data-code="${code}">${code}</button>`,
+        )
+        .join(' ')
     : 'None listed';
 
   content.innerHTML = `
@@ -228,18 +233,53 @@ export function renderConversionSuccess(result) {
   );
 }
 
+export function showToast(message, { isError = false } = {}) {
+  let toast = document.querySelector('#toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.toggle('is-error', isError);
+  toast.classList.add('is-visible');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+}
+
 export function renderSavedTrips(trips) {
   const container = document.querySelector('#saved-list');
   const status = document.querySelector('#saved-status');
+  const summary = document.querySelector('#budget-summary');
   if (!container || !status) return;
 
   if (!trips.length) {
     container.innerHTML = '';
     status.textContent = 'No saved destinations yet. Open Explore and tap the star.';
+    if (summary) summary.innerHTML = '';
     return;
   }
 
   status.textContent = `${trips.length} saved destination${trips.length === 1 ? '' : 's'}`;
+
+  const totalsByCurrency = {};
+  trips.forEach((trip) => {
+    const estimate = trip.budgetEstimate;
+    if (!estimate?.converted || !estimate?.to) return;
+    totalsByCurrency[estimate.to] = (totalsByCurrency[estimate.to] || 0) + Number(estimate.converted);
+  });
+
+  if (summary) {
+    const lines = Object.entries(totalsByCurrency);
+    summary.innerHTML = lines.length
+      ? `<h2>Aggregate daily budget</h2><ul>${lines
+          .map(([currency, total]) => `<li>${formatMoney(total, currency)}</li>`)
+          .join('')}</ul><p class="muted">Sum of converted daily estimates for saved trips.</p>`
+      : `<h2>Aggregate daily budget</h2><p class="muted">Save a trip and run Convert in its detail view to include a budget here.</p>`;
+  }
+
   container.innerHTML = trips
     .map((trip) => {
       const budget = trip.budgetEstimate

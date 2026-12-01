@@ -24,6 +24,9 @@ OpenWeatherMap is **not** used.
 - `storage.mjs` localStorage CRUD for trips + checklists
 - Pre-departure checklist with progress bar and custom tasks
 - Save-to-My-Trips star + `saved.html` trip list
+- Aggregate budget summary on My Trips
+- Clickable neighboring border badges
+- Toast notifications for save/API errors
 
 ## Run locally
 ```bash
