@@ -28,6 +28,13 @@ OpenWeatherMap is **not** used.
 - Clickable neighboring border badges
 - Toast notifications for save/API errors
 
+## Week 7 progress
+- Skip link, `:focus-visible`, and modal focus on close button
+- Checklist `role="progressbar"` with live `aria-valuenow`
+- Card hover transform/transition polish
+- Mobile layout tweaks for header, calculator, and modal
+- Accessibility / responsive verification before final submission
+
 ## Run locally
 ```bash
 npm install

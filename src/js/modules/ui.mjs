@@ -181,9 +181,16 @@ export function openDetailModal(country, checklist, conversionState = {}) {
     <section class="panel" aria-label="Pre-departure checklist">
       <div class="checklist-head">
         <h3>${checklist.title}</h3>
-        <p class="progress-label">${progress}% ready</p>
+        <p class="progress-label" id="checklist-progress-label">${progress}% ready</p>
       </div>
-      <div class="progress" aria-hidden="true"><span style="width:${progress}%"></span></div>
+      <div
+        class="progress"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="${progress}"
+        aria-labelledby="checklist-progress-label"
+      ><span style="width:${progress}%"></span></div>
       <p class="muted disclaimer">${checklist.disclaimer}</p>
       <ul class="checklist">
         ${checklist.tasks
@@ -211,6 +218,7 @@ export function openDetailModal(country, checklist, conversionState = {}) {
 
   modal.hidden = false;
   document.body.classList.add('modal-open');
+  modal.querySelector('.modal-close')?.focus();
 }
 
 export function closeDetailModal() {
