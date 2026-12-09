@@ -6,7 +6,7 @@ Helps Pathway / international students research destination countries and plan b
 
 ## APIs
 - [Flagdex Countries API](https://flagdex.net/api-docs) (`/api/v1/countries.json`) — free JSON dataset used after REST Countries v3.1 was deprecated / v5 became key-gated
-- [Frankfurter](https://www.frankfurter.app/) — ECB currency rates (`/currencies`, `/latest`)
+- [Frankfurter](https://www.frankfurter.dev/) — ECB currency rates (`/v1/currencies`, `/v1/latest`; `.app` kept as fallback)
 
 OpenWeatherMap is **not** used.
 

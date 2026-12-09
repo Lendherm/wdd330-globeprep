@@ -1,8 +1,35 @@
-const CURRENCIES_URL = 'https://api.frankfurter.app/currencies';
-const LATEST_URL = 'https://api.frankfurter.app/latest';
-const CACHE_KEY = 'globePrep_frankfurter_currencies_v1';
+/**
+ * Frankfurter ECB rates.
+ * Prefer api.frankfurter.dev (current public host). Keep .app as fallback.
+ */
+const CURRENCIES_URLS = [
+  'https://api.frankfurter.dev/v1/currencies',
+  'https://api.frankfurter.app/currencies',
+];
+const LATEST_BASES = [
+  'https://api.frankfurter.dev/v1/latest',
+  'https://api.frankfurter.app/latest',
+];
+const CACHE_KEY = 'globePrep_frankfurter_currencies_v2';
 
 let supportedCodes = null;
+
+async function fetchJson(urls) {
+  let lastError;
+  for (const url of urls) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        lastError = new Error(`HTTP ${response.status} for ${url}`);
+        continue;
+      }
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error('All Frankfurter endpoints failed.');
+}
 
 async function loadSupportedCurrencies() {
   if (supportedCodes) return supportedCodes;
@@ -17,12 +44,7 @@ async function loadSupportedCurrencies() {
     // Ignore cache read failures
   }
 
-  const response = await fetch(CURRENCIES_URL);
-  if (!response.ok) {
-    throw new Error(`Frankfurter currencies error: ${response.status}`);
-  }
-
-  const data = await response.json();
+  const data = await fetchJson(CURRENCIES_URLS);
   supportedCodes = Object.keys(data);
 
   try {
@@ -38,6 +60,13 @@ export async function isCurrencySupported(code) {
   if (!code || code === 'N/A') return false;
   const codes = await loadSupportedCurrencies();
   return codes.includes(code.toUpperCase());
+}
+
+function buildLatestUrls(amount, fromCode, toCode) {
+  return [
+    `${LATEST_BASES[0]}?amount=${encodeURIComponent(amount)}&base=${fromCode}&symbols=${toCode}`,
+    `${LATEST_BASES[1]}?amount=${encodeURIComponent(amount)}&from=${fromCode}&to=${toCode}`,
+  ];
 }
 
 export async function convertCurrency(amount, from, to = 'USD') {
@@ -67,13 +96,7 @@ export async function convertCurrency(amount, from, to = 'USD') {
     throw error;
   }
 
-  const url = `${LATEST_URL}?amount=${encodeURIComponent(numericAmount)}&from=${fromCode}&to=${toCode}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Frankfurter convert error: ${response.status}`);
-  }
-
-  const data = await response.json();
+  const data = await fetchJson(buildLatestUrls(numericAmount, fromCode, toCode));
   const converted = data.rates?.[toCode];
   if (converted == null) {
     throw new Error('Conversion rate unavailable.');
