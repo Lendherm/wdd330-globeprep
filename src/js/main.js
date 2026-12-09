@@ -26,6 +26,7 @@ let allCountries = [];
 let activeRegion = 'all';
 let activeQuery = '';
 let activeCountry = null;
+const lastBudgets = new Map();
 
 function refresh() {
   const filtered = filterCountries(allCountries, {
@@ -73,7 +74,14 @@ function handleToggleSave(code) {
     region: country.region,
     capital: country.capital,
     currencyCode: getCurrencyCode(country),
+    budgetEstimate: lastBudgets.get(code) || null,
   });
+
+  // If the trip was already saved and we only toggled off, leave lastBudgets.
+  // If newly saved with a prior conversion, persist that budget on the trip.
+  if (result.saved && lastBudgets.has(code)) {
+    updateTripBudget(code, lastBudgets.get(code));
+  }
 
   refresh();
   if (activeCountry?.code === code) refreshOpenModal();
@@ -106,14 +114,17 @@ async function handleConvert(code) {
     const result = await convertCurrency(amount, from, to);
     renderConversionSuccess(result);
 
+    const budgetEstimate = {
+      amount: result.amount,
+      from: result.from,
+      to: result.to,
+      converted: result.converted,
+      date: result.date,
+    };
+    lastBudgets.set(code, budgetEstimate);
+
     if (isTripSaved(code)) {
-      updateTripBudget(code, {
-        amount: result.amount,
-        from: result.from,
-        to: result.to,
-        converted: result.converted,
-        date: result.date,
-      });
+      updateTripBudget(code, budgetEstimate);
     }
   } catch (error) {
     console.error(error);
