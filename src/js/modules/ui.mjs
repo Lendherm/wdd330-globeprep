@@ -142,7 +142,10 @@ export function openDetailModal(country, checklist, conversionState = {}) {
       <p><strong>Currencies:</strong> ${currencyLabel(country)}</p>
       <p><strong>Driving side:</strong> ${country.drivingSide || 'N/A'}</p>
       <p><strong>TLD:</strong> ${(country.tld || []).join(', ') || 'N/A'}</p>
-      <p><strong>Timezones:</strong> ${(country.timezones || []).slice(0, 4).join(', ') || 'N/A'}</p>
+      <p><strong>Area:</strong> ${country.area ? `${formatPopulation(country.area)} km²` : 'N/A'}</p>
+      <p><strong>Demonym:</strong> ${country.demonym || 'N/A'}</p>
+      <p><strong>Calling codes:</strong> ${(country.callingCodes || []).join(', ') || 'N/A'}</p>
+      <p><strong>Landlocked:</strong> ${country.landlocked ? 'Yes' : 'No'}</p>
       <p class="span-2"><strong>Borders:</strong> ${borders}</p>
       <p class="span-2"><strong>Map:</strong> ${
         country.maps?.googleMaps

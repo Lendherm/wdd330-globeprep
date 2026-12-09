@@ -1,6 +1,11 @@
-const API_URL =
-  'https://restcountries.com/v3.1/all?fields=name,capital,region,subregion,population,currencies,languages,flags,cca3,coatOfArms,timezones,borders,car,maps,tld';
-const CACHE_KEY = 'globePrep_countries_v2';
+/**
+ * Country data provider.
+ * REST Countries v3.1 was deprecated (requires paid v5 keys), so GlobePrep
+ * now loads the free Flagdex countries dataset (CORS-friendly JSON CDN).
+ * Docs: https://flagdex.net/api-docs
+ */
+const API_URL = 'https://flagdex.net/api/v1/countries.json';
+const CACHE_KEY = 'globePrep_countries_v3_flagdex';
 
 function readCache() {
   try {
@@ -21,38 +26,87 @@ function writeCache(countries) {
   }
 }
 
+function toCurrencyObject(currencies) {
+  if (!Array.isArray(currencies)) return currencies || {};
+  return currencies.reduce((acc, item) => {
+    if (!item?.code) return acc;
+    acc[item.code] = {
+      name: item.name || item.code,
+      symbol: item.symbol || '',
+    };
+    return acc;
+  }, {});
+}
+
+function toLanguageObject(languages) {
+  if (!Array.isArray(languages)) return languages || {};
+  return languages.reduce((acc, item, index) => {
+    if (typeof item === 'string') {
+      acc[`lang${index}`] = item;
+      return acc;
+    }
+    if (item?.name) {
+      acc[item.iso639_1 || item.iso639_2 || `lang${index}`] = item.name;
+    }
+    return acc;
+  }, {});
+}
+
+function mapCountry(raw) {
+  const iso2 = (raw.iso2 || raw.alpha2Code || '').toLowerCase();
+  const name = raw.name?.common || raw.name || 'Unknown';
+  const officialName = raw.name?.official || raw.officialName || raw.nativeName || '';
+  const capitalValue = Array.isArray(raw.capital) ? raw.capital[0] : raw.capital;
+  const lat = Array.isArray(raw.latlng) ? raw.latlng[0] : null;
+  const lng = Array.isArray(raw.latlng) ? raw.latlng[1] : null;
+
+  return {
+    code: raw.iso3 || raw.alpha3Code || raw.cca3 || '',
+    iso2: iso2.toUpperCase(),
+    name,
+    officialName,
+    capital: capitalValue || 'N/A',
+    region: raw.region || 'Unknown',
+    subregion: raw.subregion || '',
+    population: raw.population || 0,
+    area: raw.area || 0,
+    currencies: toCurrencyObject(raw.currencies),
+    languages: toLanguageObject(raw.languages),
+    flag: iso2 ? `https://flagcdn.com/${iso2}.svg` : raw.flags?.svg || raw.flags?.png || '',
+    flagAlt: `${name} flag`,
+    coatOfArms: raw.coatOfArms?.svg || '',
+    timezones: raw.timezones || [],
+    borders: raw.borders || [],
+    drivingSide: raw.car?.side || raw.drivingSide || '',
+    tld: raw.tld || raw.topLevelDomain || [],
+    demonym: raw.demonym || '',
+    callingCodes: raw.callingCodes || [],
+    landlocked: Boolean(raw.landlocked),
+    maps: raw.maps || {
+      googleMaps:
+        lat != null && lng != null
+          ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`,
+    },
+  };
+}
+
 export async function getCountries() {
   const cached = readCache();
   if (cached) return cached;
 
   const response = await fetch(API_URL);
   if (!response.ok) {
-    throw new Error(`REST Countries error: ${response.status}`);
+    throw new Error(`Countries API error: ${response.status}`);
   }
 
-  const data = await response.json();
-  const countries = data
-    .map((country) => ({
-      code: country.cca3,
-      name: country.name?.common || 'Unknown',
-      officialName: country.name?.official || '',
-      capital: country.capital?.[0] || 'N/A',
-      region: country.region || 'Unknown',
-      subregion: country.subregion || '',
-      population: country.population || 0,
-      currencies: country.currencies || {},
-      languages: country.languages || {},
-      flag: country.flags?.svg || country.flags?.png || '',
-      flagAlt: country.flags?.alt || `${country.name?.common || 'Country'} flag`,
-      coatOfArms: country.coatOfArms?.svg || '',
-      timezones: country.timezones || [],
-      borders: country.borders || [],
-      drivingSide: country.car?.side || '',
-      tld: country.tld || [],
-      maps: country.maps || {},
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const payload = await response.json();
+  const list = Array.isArray(payload) ? payload : payload.countries;
+  if (!Array.isArray(list)) {
+    throw new Error('Countries API returned an unexpected payload.');
+  }
 
+  const countries = list.map(mapCountry).sort((a, b) => a.name.localeCompare(b.name));
   writeCache(countries);
   return countries;
 }
